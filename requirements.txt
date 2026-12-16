@@ -1,0 +1,6 @@
+pandas
+numpy
+yfinance
+akshare
+requests
+beautifulsoup4
