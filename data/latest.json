@@ -1,0 +1,32 @@
+async function initDashboard() {
+  try {
+    const res = await fetch(`./data/latest.json?_=${Date.now()}`);
+    if (res.ok) {
+      const payload = await res.json();
+      if (Array.isArray(payload.rows) && payload.rows.length) {
+        SCANNER_ROWS.splice(0, SCANNER_ROWS.length, ...payload.rows);
+      }
+      if (payload.updated_at) {
+        document.getElementById("globalMeta").textContent =
+          `最後更新：${payload.updated_at} ｜ 綠升紅跌（CCASS T+2 對齊）`;
+      }
+      if (payload.summary) {
+        const s = payload.summary;
+        document.getElementById("kpiTotal").textContent = s.total;
+        document.getElementById("kpiSA").textContent = s.sa;
+        document.getElementById("kpiRes").textContent = s.resonance;
+        document.getElementById("kpiRS").textContent = s.rssetup;
+        document.getElementById("kpiOther").textContent = s.other;
+        document.getElementById("kpiWarn").textContent = s.warn;
+      }
+    }
+  } catch (err) {
+    console.warn("使用內建示範資料：", err);
+  }
+
+  renderScannerTable();
+  const firstCode = SCANNER_ROWS[0]?.code || "01766";
+  await selectStock(firstCode);
+}
+
+initDashboard();
