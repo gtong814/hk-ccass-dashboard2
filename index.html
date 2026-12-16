@@ -61,7 +61,7 @@
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .btn {
       background: var(--card);
@@ -73,7 +73,8 @@
       font-size: 0.78rem;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .btn:hover { background: var(--card-hover); border-color: #484f58; }
+    .btn:hover:not(:disabled) { background: var(--card-hover); border-color: #484f58; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn.active {
       border-color: var(--up);
       color: var(--up);
@@ -98,9 +99,21 @@
     .search-box:focus, .mini-input:focus, .mini-select:focus { outline: none; border-color: var(--accent); }
     .visible-stat { color: var(--muted); font-size: 0.76rem; }
 
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .page-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
     .table-wrap {
       overflow-x: auto;
-      max-height: 420px;
+      max-height: 440px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -348,8 +361,22 @@
       <button type="button" class="btn" data-filter="signal">隱蔽吸籌</button>
       <button type="button" class="btn" data-filter="cr10">CR10 增持</button>
       <button type="button" class="btn btn-warn" data-filter="warn">排雷警示</button>
-      <span id="visibleCount" class="visible-stat"></span>
       <input id="searchInput" type="search" class="search-box" placeholder="搜尋代號、名稱或板塊..." />
+    </div>
+
+    <div class="pagination-bar">
+      <div class="page-group" id="pageSizeGroup">
+        <span>每頁顯示：</span>
+        <button type="button" class="btn active" data-size="100">100</button>
+        <button type="button" class="btn" data-size="250">250</button>
+        <button type="button" class="btn" data-size="all">全部</button>
+        <span id="visibleCount" class="visible-stat" style="margin-left:6px;"></span>
+      </div>
+      <div class="page-group">
+        <button type="button" class="btn" id="prevPageBtn">上一頁</button>
+        <span id="pageInfoText">第 1 / 1 頁</span>
+        <button type="button" class="btn" id="nextPageBtn">下一頁</button>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -507,6 +534,8 @@
       search: "",
       sortCol: 1,
       sortAsc: false,
+      pageSize: 100, // 100 | 250 | "all"
+      currentPage: 1,
       selectedCode: "01766",
       detailData: null,
       win: "1W",
@@ -553,7 +582,7 @@
       ];
 
       const series = [];
-      const brokers = baseBrokers.map((b, idx) => {
+      const brokers = baseBrokers.map(b => {
         const pts = dates.map((d, i) => Number(Math.max(0.1, b.start + b.step * i).toFixed(2)));
         pts.forEach((pct, i) => series.push({ date: dates[i], broker_id: b.id, broker_name: b.name, pct }));
         const latest = pts[pts.length - 1];
@@ -599,7 +628,7 @@
     }
 
     function renderScannerTable() {
-      const list = [...getScannerFiltered()].sort((a, b) => {
+      const sortedAll = [...getScannerFiltered()].sort((a, b) => {
         const va = getColSortVal(a, state.sortCol);
         const vb = getColSortVal(b, state.sortCol);
         if (typeof va === "string" && typeof vb === "string") {
@@ -614,47 +643,60 @@
         if (col === state.sortCol) th.classList.add(state.sortAsc ? "sort-asc" : "sort-desc");
       });
 
+      const totalFiltered = sortedAll.length;
+      const perPage = state.pageSize === "all" ? Math.max(1, totalFiltered) : Number(state.pageSize);
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / perPage));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+      if (state.currentPage < 1) state.currentPage = 1;
+
+      const startIdx = state.pageSize === "all" ? 0 : (state.currentPage - 1) * perPage;
+      const pageRows = state.pageSize === "all" ? sortedAll : sortedAll.slice(startIdx, startIdx + perPage);
+
       const body = document.getElementById("scannerBody");
-      if (!list.length) {
+      if (!pageRows.length) {
         body.innerHTML = `<tr><td colspan="15" class="text-left muted" style="padding:14px;">目前篩選條件下無符合標的</td></tr>`;
-        document.getElementById("visibleCount").textContent = `顯示 0 / ${SCANNER_ROWS.length} 檔`;
-        return;
+      } else {
+        body.innerHTML = pageRows.map(r => {
+          const isSel = r.code === state.selectedCode;
+          const stageBadge = r.stage === "S2"
+            ? `<span class="tag-badge">S2</span>`
+            : `<span class="sector-tag" style="margin-left:0;">${r.stage || "非S2"}</span>`;
+
+          const tagsHtml = (r.tags || []).map(t => {
+            if (t.includes("調倉")) return `<span class="tag-neutral">${t}</span>`;
+            if (t.includes("警示") || t.includes("射倉")) return `<span class="tag-warn">${t}</span>`;
+            return `<span class="tag-badge">${t}</span>`;
+          }).join("");
+
+          return `
+            <tr class="stock-row ${isSel ? "selected-stock" : ""}" onclick="selectStock('${r.code}')">
+              <td class="text-left"><strong>${r.code}</strong> ${r.name}<span class="sector-tag">${r.sector || ""}</span></td>
+              <td><span class="score-pill grade-${r.grade || "C"}">${r.score} (${r.grade || "C"})</span></td>
+              <td><span class="sub-score">${r.sub || ""}</span></td>
+              <td>${fmtNum(r.price, 2)}</td>
+              <td class="${r.chg5d >= 0 ? "up" : "down"}">${r.chg5d >= 0 ? "+" : ""}${fmtNum(r.chg5d, 2)}%</td>
+              <td>${fmtNum(r.stop, 2)} <span class="sub-score muted">(${fmtNum(r.stopPct, 1)}%)</span></td>
+              <td class="${r.mrs >= 0 ? "up" : "down"}">${r.mrs >= 0 ? "+" : ""}${fmtNum(r.mrs, 2)} <span class="sub-score">${r.mrsPct || ""}</span></td>
+              <td>${stageBadge} <span class="sub-score">${fmtNum(r.distHigh, 1)}%</span></td>
+              <td class="${r.mainPct >= 0 ? "up" : "down"}">${r.mainPct >= 0 ? "+" : ""}${fmtNum(r.mainPct, 2)}%</td>
+              <td>${fmtNum(r.cr10, 2)}%</td>
+              <td class="${r.cr10Chg >= 0 ? "up" : "down"}">${r.cr10Chg >= 0 ? "+" : ""}${fmtNum(r.cr10Chg, 2)}%</td>
+              <td class="${r.instNet >= 0 ? "up" : "down"}">${fmtInt(r.instNet)}</td>
+              <td class="${r.southNet >= 0 ? "up" : "down"}">${fmtInt(r.southNet)}</td>
+              <td class="${r.retailNet >= 0 ? "up" : "down"}">${fmtInt(r.retailNet)}</td>
+              <td class="text-left">${tagsHtml}</td>
+            </tr>
+          `;
+        }).join("");
       }
 
-      body.innerHTML = list.map(r => {
-        const isSel = r.code === state.selectedCode;
-        const stageBadge = r.stage === "S2"
-          ? `<span class="tag-badge">S2</span>`
-          : `<span class="sector-tag" style="margin-left:0;">${r.stage || "非S2"}</span>`;
-
-        const tagsHtml = (r.tags || []).map(t => {
-          if (t.includes("調倉")) return `<span class="tag-neutral">${t}</span>`;
-          if (t.includes("警示") || t.includes("射倉")) return `<span class="tag-warn">${t}</span>`;
-          return `<span class="tag-badge">${t}</span>`;
-        }).join("");
-
-        return `
-          <tr class="stock-row ${isSel ? "selected-stock" : ""}" onclick="selectStock('${r.code}')">
-            <td class="text-left"><strong>${r.code}</strong> ${r.name}<span class="sector-tag">${r.sector || ""}</span></td>
-            <td><span class="score-pill grade-${r.grade || "C"}">${r.score} (${r.grade || "C"})</span></td>
-            <td><span class="sub-score">${r.sub || ""}</span></td>
-            <td>${fmtNum(r.price, 2)}</td>
-            <td class="${r.chg5d >= 0 ? "up" : "down"}">${r.chg5d >= 0 ? "+" : ""}${fmtNum(r.chg5d, 2)}%</td>
-            <td>${fmtNum(r.stop, 2)} <span class="sub-score muted">(${fmtNum(r.stopPct, 1)}%)</span></td>
-            <td class="${r.mrs >= 0 ? "up" : "down"}">${r.mrs >= 0 ? "+" : ""}${fmtNum(r.mrs, 2)} <span class="sub-score">${r.mrsPct || ""}</span></td>
-            <td>${stageBadge} <span class="sub-score">${fmtNum(r.distHigh, 1)}%</span></td>
-            <td class="${r.mainPct >= 0 ? "up" : "down"}">${r.mainPct >= 0 ? "+" : ""}${fmtNum(r.mainPct, 2)}%</td>
-            <td>${fmtNum(r.cr10, 2)}%</td>
-            <td class="${r.cr10Chg >= 0 ? "up" : "down"}">${r.cr10Chg >= 0 ? "+" : ""}${fmtNum(r.cr10Chg, 2)}%</td>
-            <td class="${r.instNet >= 0 ? "up" : "down"}">${fmtInt(r.instNet)}</td>
-            <td class="${r.southNet >= 0 ? "up" : "down"}">${fmtInt(r.southNet)}</td>
-            <td class="${r.retailNet >= 0 ? "up" : "down"}">${fmtInt(r.retailNet)}</td>
-            <td class="text-left">${tagsHtml}</td>
-          </tr>
-        `;
-      }).join("");
-
-      document.getElementById("visibleCount").textContent = `顯示 ${list.length} / ${SCANNER_ROWS.length} 檔（點擊列切換下方 CCASS 分佈）`;
+      const shownStart = totalFiltered ? startIdx + 1 : 0;
+      const shownEnd = Math.min(totalFiltered, startIdx + pageRows.length);
+      document.getElementById("visibleCount").textContent =
+        `顯示 ${shownStart}–${shownEnd} / 符合 ${totalFiltered}（總池 ${SCANNER_ROWS.length} 檔）`;
+      document.getElementById("pageInfoText").textContent = `第 ${state.currentPage} / ${totalPages} 頁`;
+      document.getElementById("prevPageBtn").disabled = state.currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = state.currentPage >= totalPages;
     }
 
     async function selectStock(rawCode) {
@@ -836,6 +878,7 @@
         const col = Number(th.dataset.col);
         if (state.sortCol === col) state.sortAsc = !state.sortAsc;
         else { state.sortCol = col; state.sortAsc = col === 0 || col === 14; }
+        state.currentPage = 1;
         renderScannerTable();
       });
     });
@@ -845,12 +888,37 @@
         document.querySelectorAll("#scannerControls .btn[data-filter]").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.filter = btn.dataset.filter;
+        state.currentPage = 1;
         renderScannerTable();
       });
     });
 
     document.getElementById("searchInput").addEventListener("input", e => {
       state.search = e.target.value;
+      state.currentPage = 1;
+      renderScannerTable();
+    });
+
+    document.querySelectorAll("#pageSizeGroup .btn[data-size]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#pageSizeGroup .btn[data-size]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const raw = btn.dataset.size;
+        state.pageSize = raw === "all" ? "all" : Number(raw);
+        state.currentPage = 1;
+        renderScannerTable();
+      });
+    });
+
+    document.getElementById("prevPageBtn").addEventListener("click", () => {
+      if (state.currentPage > 1) {
+        state.currentPage -= 1;
+        renderScannerTable();
+      }
+    });
+
+    document.getElementById("nextPageBtn").addEventListener("click", () => {
+      state.currentPage += 1;
       renderScannerTable();
     });
 
