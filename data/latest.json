@@ -1,32 +1,459 @@
-async function initDashboard() {
-  try {
-    const res = await fetch(`./data/latest.json?_=${Date.now()}`);
-    if (res.ok) {
-      const payload = await res.json();
-      if (Array.isArray(payload.rows) && payload.rows.length) {
-        SCANNER_ROWS.splice(0, SCANNER_ROWS.length, ...payload.rows);
+{
+  "updated_at": "2026-12-16 17:34:54 HKT",
+  "summary": {
+    "total": 12,
+    "clean": 12,
+    "sa": 0,
+    "resonance": 0,
+    "rssetup": 3,
+    "other": 9,
+    "warn": 0
+  },
+  "rows": [
+    {
+      "code": "01766",
+      "name": "中國中車",
+      "sector": "軌交裝備",
+      "score": 57,
+      "grade": "B",
+      "sub": "14/18/25",
+      "price": 5.835,
+      "chg5d": 3.5492,
+      "stop": 5.57,
+      "stopPct": -4.5,
+      "mrs": 14.3865,
+      "mrsPct": "+28%",
+      "stage": "S2",
+      "distHigh": -1.9328,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800",
+        "📈多頭排列"
+      ],
+      "flags": {
+        "rssetup": 1,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 0,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
       }
-      if (payload.updated_at) {
-        document.getElementById("globalMeta").textContent =
-          `最後更新：${payload.updated_at} ｜ 綠升紅跌（CCASS T+2 對齊）`;
+    },
+    {
+      "code": "01088",
+      "name": "中國神華",
+      "sector": "煤炭資源",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 41.42,
+      "chg5d": 5.8793,
+      "stop": 38.22,
+      "stopPct": -7.7,
+      "mrs": 5.4868,
+      "mrsPct": "+6%",
+      "stage": "非S2",
+      "distHigh": -11.0846,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
       }
-      if (payload.summary) {
-        const s = payload.summary;
-        document.getElementById("kpiTotal").textContent = s.total;
-        document.getElementById("kpiSA").textContent = s.sa;
-        document.getElementById("kpiRes").textContent = s.resonance;
-        document.getElementById("kpiRS").textContent = s.rssetup;
-        document.getElementById("kpiOther").textContent = s.other;
-        document.getElementById("kpiWarn").textContent = s.warn;
+    },
+    {
+      "code": "02276",
+      "name": "康耐特光學",
+      "sector": "AI眼鏡",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 39.02,
+      "chg5d": 3.9979,
+      "stop": 33.52,
+      "stopPct": -14.1,
+      "mrs": 14.5775,
+      "mrsPct": "+9%",
+      "stage": "非S2",
+      "distHigh": -39.0985,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "01378",
+      "name": "中國宏橋",
+      "sector": "有色金屬",
+      "score": 40,
+      "grade": "C",
+      "sub": "14/18/8",
+      "price": 17.09,
+      "chg5d": -0.3499,
+      "stop": 16.33,
+      "stopPct": -4.4,
+      "mrs": -5.1543,
+      "mrsPct": "-13%",
+      "stage": "非S2",
+      "distHigh": -55.1101,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "00144",
+      "name": "招商局港口",
+      "sector": "港口物流",
+      "score": 57,
+      "grade": "B",
+      "sub": "14/18/25",
+      "price": 18.23,
+      "chg5d": 0.8854,
+      "stop": 16.83,
+      "stopPct": -7.7,
+      "mrs": 13.4125,
+      "mrsPct": "+23%",
+      "stage": "S2",
+      "distHigh": -0.8161,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800",
+        "📈多頭排列"
+      ],
+      "flags": {
+        "rssetup": 1,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 0,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "09992",
+      "name": "泡泡瑪特",
+      "sector": "潮玩消費",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 135.0,
+      "chg5d": 1.8868,
+      "stop": 130.6,
+      "stopPct": -3.3,
+      "mrs": 1.4205,
+      "mrsPct": "-2%",
+      "stage": "非S2",
+      "distHigh": -49.0763,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "02020",
+      "name": "安踏體育",
+      "sector": "體育消費",
+      "score": 57,
+      "grade": "B",
+      "sub": "14/18/25",
+      "price": 80.65,
+      "chg5d": 0.3109,
+      "stop": 79.44,
+      "stopPct": -1.5,
+      "mrs": 11.37,
+      "mrsPct": "+25%",
+      "stage": "S2",
+      "distHigh": -3.8163,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800",
+        "📈多頭排列"
+      ],
+      "flags": {
+        "rssetup": 1,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 0,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "01288",
+      "name": "農業銀行",
+      "sector": "內銀",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 6.405,
+      "chg5d": 0.0781,
+      "stop": 6.24,
+      "stopPct": -2.6,
+      "mrs": 3.3096,
+      "mrsPct": "+15%",
+      "stage": "非S2",
+      "distHigh": -8.4346,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "03968",
+      "name": "招商銀行",
+      "sector": "內銀",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 51.1,
+      "chg5d": -1.9194,
+      "stop": 50.33,
+      "stopPct": -1.5,
+      "mrs": 3.7094,
+      "mrsPct": "+11%",
+      "stage": "非S2",
+      "distHigh": -6.5814,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "00291",
+      "name": "華潤啤酒",
+      "sector": "必選消費",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 23.38,
+      "chg5d": 5.2205,
+      "stop": 20.32,
+      "stopPct": -13.1,
+      "mrs": 22.9679,
+      "mrsPct": "+43%",
+      "stage": "非S2",
+      "distHigh": -11.1117,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "06862",
+      "name": "海底撈",
+      "sector": "餐飲消費",
+      "score": 47,
+      "grade": "C",
+      "sub": "14/18/15",
+      "price": 10.07,
+      "chg5d": 6.8435,
+      "stop": 9.31,
+      "stopPct": -7.5,
+      "mrs": 11.5628,
+      "mrsPct": "+18%",
+      "stage": "非S2",
+      "distHigh": -39.4965,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買",
+        "🚀RS跑贏2800"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
+      }
+    },
+    {
+      "code": "00700",
+      "name": "騰訊控股",
+      "sector": "科技／遊戲",
+      "score": 40,
+      "grade": "C",
+      "sub": "14/18/8",
+      "price": 342.4,
+      "chg5d": -1.496,
+      "stop": 334.2,
+      "stopPct": -2.4,
+      "mrs": -6.2707,
+      "mrsPct": "-11%",
+      "stage": "非S2",
+      "distHigh": -45.2782,
+      "mainPct": 8.5,
+      "cr10": 94.2,
+      "cr10Chg": 0.12,
+      "instNet": 5200000,
+      "southNet": 3100000,
+      "retailNet": -1450000,
+      "tags": [
+        "散戶減持",
+        "北水淨買"
+      ],
+      "flags": {
+        "rssetup": 0,
+        "resonance": 0,
+        "sa": 0,
+        "warn": 0,
+        "other": 1,
+        "signal": 1,
+        "cr10": 1,
+        "clean": 1
       }
     }
-  } catch (err) {
-    console.warn("使用內建示範資料：", err);
-  }
-
-  renderScannerTable();
-  const firstCode = SCANNER_ROWS[0]?.code || "01766";
-  await selectStock(firstCode);
+  ]
 }
-
-initDashboard();
