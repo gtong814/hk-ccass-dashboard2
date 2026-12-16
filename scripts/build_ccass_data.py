@@ -71,6 +71,16 @@ def to_yf_ticker(code_5: str) -> str:
     return f"{trimmed.zfill(4)}.HK"
 
 
+def get_yf_fallback_name(code_5: str) -> str:
+    try:
+        info = yf.Ticker(to_yf_ticker(code_5)).info or {}
+        nm = info.get("shortName") or info.get("longName") or ""
+        nm = str(nm).strip()
+        return nm if nm else f"股份 {code_5}"
+    except Exception:
+        return f"股份 {code_5}"
+
+
 def load_custom_list_file(path: str = "data/connect_500.txt") -> list[dict]:
     if not os.path.exists(path):
         return []
@@ -431,6 +441,7 @@ def main():
     bench_close = bench_df["Close"].squeeze().dropna()
 
     rows = []
+    yf_lookup_count = 0
     for start_idx in range(0, len(universe), BATCH_SIZE):
         batch = universe[start_idx:start_idx + BATCH_SIZE]
         tickers = [to_yf_ticker(item["code"]) for item in batch]
@@ -464,9 +475,15 @@ def main():
             if not metrics:
                 continue
 
-            final_name = hk_name_map.get(code) or (
-                raw_name if raw_name and not str(raw_name).startswith("港股通 ") else f"股份 {code}"
-            )
+            final_name = hk_name_map.get(code)
+            if not final_name:
+                if raw_name and not str(raw_name).startswith("股份 ") and not str(raw_name).startswith("港股通 "):
+                    final_name = str(raw_name).strip()
+                elif metrics["score"] >= 50 and yf_lookup_count < 80:
+                    final_name = get_yf_fallback_name(code)
+                    yf_lookup_count += 1
+                else:
+                    final_name = f"股份 {code}"
 
             stock_detail = build_ccass_detail(code, final_name, sector, now_hkt)
             with open(f"data/stocks/{code}.json", "w", encoding="utf-8") as f:
