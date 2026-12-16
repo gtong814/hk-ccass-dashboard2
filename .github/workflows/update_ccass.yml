@@ -1,0 +1,44 @@
+name: Update HK CCASS Dashboard Data
+
+on:
+  schedule:
+    # 週一至週五 UTC 10:15（香港時間 18:15）自動執行
+    - cron: '15 10 * * 1-5'
+  workflow_dispatch: # 支援在 GitHub Actions 頁面手動一鍵觸發
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas numpy yfinance akshare requests beautifulsoup4
+
+      - name: Run CCASS & Technical Scoring Pipeline
+        run: |
+          python scripts/build_ccass_data.py
+
+      - name: Commit and push updated JSON data
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): update CCASS & scanner data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi
