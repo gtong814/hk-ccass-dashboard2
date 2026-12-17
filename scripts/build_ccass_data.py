@@ -255,6 +255,11 @@ def extract_single_ticker_df(batch_df: pd.DataFrame, ticker: str) -> pd.DataFram
     return sub if not sub.empty else None
 
 
+def calc_technical_and_flow(df: pd.DataFrame, bench_close: pd.Series) -> dict | None:
+    close = df["Close"].dropna()
+    if len(close) < 65:
+        return None
+
     price = float(close.iloc[-1])
     if price <= 0:
         return None
@@ -263,6 +268,7 @@ def extract_single_ticker_df(batch_df: pd.DataFrame, ticker: str) -> pd.DataFram
     chg1d = ((price / prev_close) - 1.0) * 100.0 if prev_close > 0 else 0.0
     chg5d = float((price / close.iloc[-6] - 1.0) * 100.0)
 
+    # 防呆：排除疑似異常跳價／錯價
     if abs(chg1d) > 40.0 or abs(chg5d) > 60.0:
         return None
 
