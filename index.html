@@ -360,6 +360,12 @@
       <button type="button" class="btn" data-filter="other">其餘觀察池</button>
       <button type="button" class="btn" data-filter="signal">隱蔽吸籌</button>
       <button type="button" class="btn" data-filter="cr10">CR10 增持</button>
+      <button type="button" class="btn" data-filter="retail_cut">散戶減持</button>
+      <button type="button" class="btn" data-filter="south_buy">北水淨買</button>
+      <button type="button" class="btn" data-filter="main_accum">主力吸籌</button>
+      <button type="button" class="btn" data-filter="rs_beat">RS跑贏2800</button>
+      <button type="button" class="btn" data-filter="bull_align">多頭排列</button>
+      <button type="button" class="btn" data-filter="near_high">逼近前高蓄勢</button>
       <button type="button" class="btn btn-warn" data-filter="warn">排雷警示</button>
       <input id="searchInput" type="search" class="search-box" placeholder="搜尋代號、名稱或板塊..." />
     </div>
@@ -508,7 +514,7 @@
         price: 5.83, chg5d: 5.0712, stop: 5.77, stopPct: -1.0, mrs: 19.7884, mrsPct: "+24%",
         stage: "S2", distHigh: -2.3344, mainPct: 13.4753, cr10: 88.1845, cr10Chg: 0.1627,
         instNet: 11716754, southNet: 4389215, retailNet: -8159407,
-        tags: ["隱蔽吸籌", "散戶減持", "北水淨買", "主力吸籌13%", "🚀RS跑贏2800", "📈多頭排列"],
+        tags: ["散戶減持", "北水淨買", "主力吸籌18%", "🚀RS跑贏2800", "📈多頭排列", "逼近前高蓄勢"],
         flags: { rssetup: 1, resonance: 0, sa: 0, warn: 0, other: 0, signal: 1, cr10: 1, clean: 1 }
       }
     ];
@@ -534,7 +540,7 @@
       search: "",
       sortCol: 1,
       sortAsc: false,
-      pageSize: 100, // 100 | 250 | "all"
+      pageSize: 100,
       currentPage: 1,
       selectedCode: "01766",
       detailData: null,
@@ -564,6 +570,27 @@
     function fmtInt(n) {
       const v = Number(n || 0);
       return (v >= 0 ? "+" : "") + Math.round(v).toLocaleString("en-HK");
+    }
+
+    function matchFilter(r, filterKey) {
+      if (!filterKey || filterKey === "all") return true;
+      const tagsText = (r.tags || []).join(" ");
+      switch (filterKey) {
+        case "retail_cut":
+          return tagsText.includes("散戶減持") || Number(r.retailNet) < 0;
+        case "south_buy":
+          return tagsText.includes("北水淨買") || Number(r.southNet) > 0;
+        case "main_accum":
+          return tagsText.includes("主力吸籌") || Number(r.mainPct) >= 5;
+        case "rs_beat":
+          return tagsText.includes("RS跑贏2800") || Number(r.mrs) > 0;
+        case "bull_align":
+          return tagsText.includes("多頭排列") || r.stage === "S2";
+        case "near_high":
+          return tagsText.includes("逼近前高蓄勢") || Number(r.distHigh) >= -5;
+        default:
+          return Boolean(r.flags && r.flags[filterKey]);
+      }
     }
 
     function buildSampleDetail(code) {
@@ -597,7 +624,7 @@
     function getScannerFiltered() {
       const q = state.search.trim().toLowerCase();
       return SCANNER_ROWS.filter(r => {
-        if (state.filter !== "all" && !(r.flags && r.flags[state.filter])) return false;
+        if (!matchFilter(r, state.filter)) return false;
         if (q) {
           const hay = `${r.code} ${r.name} ${r.sector} ${(r.tags || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
