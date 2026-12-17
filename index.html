@@ -87,6 +87,11 @@
       background: rgba(248, 81, 73, 0.14);
       font-weight: 600;
     }
+    .btn.btn-clear {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(210, 153, 34, 0.12);
+    }
     .search-box, .mini-input, .mini-select {
       background: var(--card);
       color: var(--text);
@@ -367,6 +372,7 @@
       <button type="button" class="btn" data-filter="bull_align">多頭排列</button>
       <button type="button" class="btn" data-filter="near_high">逼近前高蓄勢</button>
       <button type="button" class="btn btn-warn" data-filter="warn">排雷警示</button>
+      <button type="button" class="btn btn-clear" id="clearFiltersBtn" style="display:none;">清除多選</button>
       <input id="searchInput" type="search" class="search-box" placeholder="搜尋代號、名稱或板塊..." />
     </div>
 
@@ -536,7 +542,7 @@
     const WIN_DAYS = { "3D": 4, "1W": 6, "1M": 22, "3M": 66 };
 
     const state = {
-      filter: "all",
+      selectedFilters: new Set(),
       search: "",
       sortCol: 1,
       sortAsc: false,
@@ -572,10 +578,10 @@
       return (v >= 0 ? "+" : "") + Math.round(v).toLocaleString("en-HK");
     }
 
-    function matchFilter(r, filterKey) {
-      if (!filterKey || filterKey === "all") return true;
+    function matchSingleFilter(r, key) {
+      if (!key || key === "all") return true;
       const tagsText = (r.tags || []).join(" ");
-      switch (filterKey) {
+      switch (key) {
         case "retail_cut":
           return tagsText.includes("散戶減持") || Number(r.retailNet) < 0;
         case "south_buy":
@@ -589,7 +595,23 @@
         case "near_high":
           return tagsText.includes("逼近前高蓄勢") || Number(r.distHigh) >= -5;
         default:
-          return Boolean(r.flags && r.flags[filterKey]);
+          return Boolean(r.flags && r.flags[key]);
+      }
+    }
+
+    function syncFilterButtons() {
+      const hasAny = state.selectedFilters.size > 0;
+      document.querySelectorAll("#scannerControls .btn[data-filter]").forEach(btn => {
+        const key = btn.dataset.filter;
+        if (key === "all") {
+          btn.classList.toggle("active", !hasAny);
+        } else {
+          btn.classList.toggle("active", state.selectedFilters.has(key));
+        }
+      });
+      const clearBtn = document.getElementById("clearFiltersBtn");
+      if (clearBtn) {
+        clearBtn.style.display = state.selectedFilters.size > 1 ? "inline-block" : "none";
       }
     }
 
@@ -623,8 +645,11 @@
 
     function getScannerFiltered() {
       const q = state.search.trim().toLowerCase();
+      const activeKeys = Array.from(state.selectedFilters);
       return SCANNER_ROWS.filter(r => {
-        if (!matchFilter(r, state.filter)) return false;
+        if (activeKeys.length > 0 && !activeKeys.every(k => matchSingleFilter(r, k))) {
+          return false;
+        }
         if (q) {
           const hay = `${r.code} ${r.name} ${r.sector} ${(r.tags || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -655,6 +680,8 @@
     }
 
     function renderScannerTable() {
+      syncFilterButtons();
+
       const sortedAll = [...getScannerFiltered()].sort((a, b) => {
         const va = getColSortVal(a, state.sortCol);
         const vb = getColSortVal(b, state.sortCol);
@@ -681,7 +708,7 @@
 
       const body = document.getElementById("scannerBody");
       if (!pageRows.length) {
-        body.innerHTML = `<tr><td colspan="15" class="text-left muted" style="padding:14px;">目前篩選條件下無符合標的</td></tr>`;
+        body.innerHTML = `<tr><td colspan="15" class="text-left muted" style="padding:14px;">目前多選條件下無符合標的</td></tr>`;
       } else {
         body.innerHTML = pageRows.map(r => {
           const isSel = r.code === state.selectedCode;
@@ -719,8 +746,9 @@
 
       const shownStart = totalFiltered ? startIdx + 1 : 0;
       const shownEnd = Math.min(totalFiltered, startIdx + pageRows.length);
+      const multiNote = state.selectedFilters.size > 0 ? `｜已選 ${state.selectedFilters.size} 項` : "";
       document.getElementById("visibleCount").textContent =
-        `顯示 ${shownStart}–${shownEnd} / 符合 ${totalFiltered}（總池 ${SCANNER_ROWS.length} 檔）`;
+        `顯示 ${shownStart}–${shownEnd} / 符合 ${totalFiltered}（總池 ${SCANNER_ROWS.length} 檔${multiNote}）`;
       document.getElementById("pageInfoText").textContent = `第 ${state.currentPage} / ${totalPages} 頁`;
       document.getElementById("prevPageBtn").disabled = state.currentPage <= 1;
       document.getElementById("nextPageBtn").disabled = state.currentPage >= totalPages;
@@ -912,12 +940,23 @@
 
     document.querySelectorAll("#scannerControls .btn[data-filter]").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#scannerControls .btn[data-filter]").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.filter = btn.dataset.filter;
+        const key = btn.dataset.filter;
+        if (key === "all") {
+          state.selectedFilters.clear();
+        } else if (state.selectedFilters.has(key)) {
+          state.selectedFilters.delete(key);
+        } else {
+          state.selectedFilters.add(key);
+        }
         state.currentPage = 1;
         renderScannerTable();
       });
+    });
+
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      state.selectedFilters.clear();
+      state.currentPage = 1;
+      renderScannerTable();
     });
 
     document.getElementById("searchInput").addEventListener("input", e => {
