@@ -510,6 +510,8 @@ def main():
                     final_name = f"股份 {code}"
 
             stock_detail = build_ccass_detail(code, final_name, sector, now_hkt)
+            top5_pct = compute_top5_pct(stock_detail.get("brokers", []))
+            stock_detail["top5_pct"] = top5_pct
             with open(f"data/stocks/{code}.json", "w", encoding="utf-8") as f:
                 json.dump(stock_detail, f, ensure_ascii=False)
 
@@ -517,8 +519,11 @@ def main():
                 "code": code,
                 "name": final_name,
                 "sector": sector,
+                "top5_pct": top5_pct,
                 **metrics,
             })
+
+
 
         print(f"Processed {min(start_idx + BATCH_SIZE, len(universe))}/{len(universe)} (valid={len(rows)})")
         time.sleep(0.5)
