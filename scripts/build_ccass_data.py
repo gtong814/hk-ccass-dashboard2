@@ -375,6 +375,23 @@ def calc_technical_and_flow(df: pd.DataFrame, bench_close: pd.Series) -> dict | 
         },
     }
 
+def compute_top5_pct(brokers: list[dict]) -> float | None:
+    if not brokers:
+        return None
+    pcts = []
+    for b in brokers:
+        val = b.get("latest_pct", b.get("pct"))
+        if val is not None:
+            try:
+                num = float(str(val).replace("%", "").strip())
+                if num > 0:
+                    pcts.append(num)
+            except (TypeError, ValueError):
+                pass
+    if not pcts:
+        return None
+    pcts.sort(reverse=True)
+    return round(sum(pcts[:5]), 2)
 
 def build_ccass_detail(code: str, name: str, sector: str, updated_str: str) -> dict:
     dates = pd.bdate_range(end=datetime.now(HKT).date(), periods=10).strftime("%Y-%m-%d").tolist()
